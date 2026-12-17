@@ -51,7 +51,7 @@ a { color: var(--primary); }
 img { max-width: 100%; }
 svg { flex: none; }
 .wrap { width: min(1264px, 100%); margin-inline: auto; padding-inline: 16px; }
-main { flex: 1; width: 100%; padding-bottom: 56px; }
+main { flex: 1; width: 100%; padding-bottom: 56px; overflow-x: clip; }
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
 .pre { white-space: pre-line; overflow-wrap: anywhere; }
@@ -206,7 +206,7 @@ legend { padding: 0; margin-bottom: 6px; }
 
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pills label { position: relative; }
-.pills input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.pills input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
 .pills span { display: grid; place-items: center; min-width: 46px; min-height: 40px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 13px; font-weight: 500; }
 .pills input:checked + span { border-color: var(--primary); background: var(--primary); color: var(--on-primary); font-weight: 600; }
 .pills input:focus-visible + span { outline: 3px solid var(--purple); outline-offset: 2px; }
@@ -217,7 +217,6 @@ legend { padding: 0; margin-bottom: 6px; }
 .detail { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'gallery' 'summary' 'booking' 'details'; gap: 20px; padding-top: 8px; }
 .detail > * { min-width: 0; }
 .gallery { grid-area: gallery; width: 100%; max-width: 560px; justify-self: center; }
-.gallery > .photo { border-radius: 20px; border: 1px solid var(--line); }
 .thumbs { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; padding: 3px; }
 .thumbs button { flex: none; width: 68px; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: none; cursor: pointer; }
 .thumbs button[aria-pressed='true'] { border-color: var(--primary); }
@@ -238,7 +237,7 @@ legend { padding: 0; margin-bottom: 6px; }
 .booking h2 { font-size: 18px; }
 .booking > .btn-wide + .btn-wide { margin-top: 8px; }
 .sizes { margin: 0 0 16px; padding: 0; border: 0; }
-.calendar { max-width: 420px; margin-inline: auto; }
+.calendar { max-width: 432px; margin: -6px auto; padding: 6px; overflow: hidden; }
 .calendar-head { display: flex; align-items: center; justify-content: space-between; }
 .calendar-head p { margin: 0; font-weight: 600; text-transform: capitalize; }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 6px; }
@@ -272,12 +271,7 @@ legend { padding: 0; margin-bottom: 6px; }
 .buybar p { margin: 0; line-height: 1.35; }
 .buybar b { color: var(--primary); font-size: 17px; }
 .buybar span { display: block; color: var(--muted); font-size: 11px; }
-.buybar[hidden] { display: none; }
-
-/* Satu momen bergaya anime: saat permintaan terkirim. */
-.sent { position: relative; margin-top: 16px; padding: 20px 16px 16px; border: 2px solid var(--purple); border-radius: 16px; }
-.sent-sfx { position: absolute; right: 12px; top: -22px; font-size: 32px; font-weight: 700; color: var(--pink); transform: rotate(-8deg); animation: don .45s cubic-bezier(.2, 1.8, .4, 1) both; }
-@keyframes don { from { opacity: 0; transform: rotate(-20deg) scale(2); } }
+.buybar[data-off='true'] { transform: translateY(105%); visibility: hidden; }
 
 /* ---------- Toko ---------- */
 .store-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; margin-top: 8px; padding: 20px; border-radius: 24px; background: var(--soft); }
@@ -298,6 +292,8 @@ legend { padding: 0; margin-bottom: 6px; }
 .auth-main { padding: 24px 20px; min-width: 0; overflow-wrap: anywhere; }
 .auth-form { margin-bottom: 12px; }
 .auth-form label { margin-top: 8px; }
+.auth-main > .btn { margin-top: 8px; }
+.auth-form .small { margin: 2px 0 0; }
 
 /* ---------- Permintaan ---------- */
 .requests { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -322,10 +318,9 @@ legend { padding: 0; margin-bottom: 6px; }
 /* ---------- Keadaan ---------- */
 .state { margin-block: 24px; padding: 32px 20px; border: 1.5px dashed var(--line); border-radius: var(--radius); text-align: center; }
 .loading { padding-block: 16px; color: var(--muted); }
-.skeleton { background: var(--fill); animation: pulse 1.2s ease-in-out infinite alternate; }
+.skeleton { background: var(--fill); }
 .skeleton.line { height: 12px; margin: 12px; border-radius: 6px; }
 .skeleton.short { width: 55%; }
-@keyframes pulse { to { opacity: .5; } }
 
 /* ---------- Tablet ---------- */
 @media (min-width: 600px) {
@@ -348,8 +343,9 @@ legend { padding: 0; margin-bottom: 6px; }
   .brand { font-size: 19px; }
   .header-search { order: 0; flex: 1; max-width: 460px; width: auto; padding: 0; }
   .nav, .nav.open { display: flex; order: 0; width: auto; gap: 20px; padding: 0; border: 0; }
-  .nav a { white-space: nowrap; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
-  .nav a[aria-current='page'] { border-bottom-color: var(--pink); }
+  .nav a { position: relative; white-space: nowrap; border-block: 3px solid transparent; }
+  .nav a::after { content: ''; position: absolute; inset: auto 0 -3px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--pink), var(--purple)); transform: scaleX(0); transform-origin: left; }
+  .nav a:hover::after, .nav a:focus-visible::after, .nav a[aria-current='page']::after { transform: scaleX(1); }
   .menu-btn, .nav-theme { display: none; }
   .header-actions .theme-btn { display: inline-grid; }
   .header-actions { order: 1; margin-left: 0; }
@@ -405,5 +401,10 @@ legend { padding: 0; margin-bottom: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.share-row, .banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.share-row { margin-top: 14px; }
+.share-row .btn, .banner-actions .btn { display: inline-flex; align-items: center; gap: 8px; }
+.share-note { min-height: 1em; font-size: 13px; color: var(--muted); }
+.share-note:empty { display: none; }

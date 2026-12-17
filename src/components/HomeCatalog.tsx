@@ -5,6 +5,7 @@ import { listStores, searchProducts } from '@/lib/api';
 import { topSeries } from '@/lib/rules';
 import { useLoad } from '@/lib/useLoad';
 import { CostumeCard } from './CostumeCard';
+import { Reveal } from './Reveal';
 import { StoreCard } from './StoreCard';
 import { EmptyState, ErrorState, GridSkeleton } from './States';
 
@@ -20,8 +21,10 @@ export function HomeCatalog() {
         <section className="section" aria-labelledby="judul-anime">
           <div className="section-head"><h2 id="judul-anime">Cari berdasarkan anime</h2></div>
           <div className="chips">
-            {series.map((name) => (
-              <Link key={name} className="chip" href={`/cari/?q=${encodeURIComponent(name)}`}>{name}</Link>
+            {series.map((name, i) => (
+              <Reveal key={name} index={i}>
+                <Link className="chip" href={`/cari/?q=${encodeURIComponent(name)}`} data-burst>{name}</Link>
+              </Reveal>
             ))}
           </div>
         </section>
@@ -39,7 +42,7 @@ export function HomeCatalog() {
         ) : items.length === 0 ? (
           <EmptyState title="Belum ada kostum yang terbit" />
         ) : (
-          <div className="grid">{items.slice(0, 12).map((item) => <CostumeCard key={item.product_id} item={item} />)}</div>
+          <div className="grid">{items.slice(0, 12).map((item, i) => <CostumeCard key={item.product_id} item={item} index={i} />)}</div>
         )}
       </section>
 
@@ -51,7 +54,7 @@ export function HomeCatalog() {
             <Link href="/toko/">Lihat semua toko</Link>
           </div>
           <div className="store-grid">
-            {stores.data!.slice(0, 6).map((s) => <StoreCard key={s.slug} store={s} />)}
+            {stores.data!.slice(0, 6).map((s, i) => <Reveal key={s.slug} index={i}><StoreCard store={s} /></Reveal>)}
           </div>
         </section>
       )}

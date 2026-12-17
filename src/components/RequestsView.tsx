@@ -12,6 +12,7 @@ import { useLoad } from '@/lib/useLoad';
 import { useAuth } from './AuthProvider';
 import { Breadcrumbs } from './Breadcrumbs';
 import { Photo } from './Photo';
+import { Reveal } from './Reveal';
 import { EmptyState, ErrorState, Loading } from './States';
 
 /** Label sama dengan aplikasi (models/rental_request.dart). */
@@ -26,7 +27,8 @@ const statusLabel: Record<RequestStatus, string> = {
 
 const dates = (r: MyRequest) => `${formatDate(r.rent_start)} sampai ${formatDate(addDays(r.rent_end_exclusive, -1))}`;
 const Badge = ({ status }: { status: RequestStatus }) => (
-  <span className={`badge badge-${status}`}>{statusLabel[status]}</span>
+  // key: saat status berubah, labelnya muncul seperti stempel.
+  <span key={status} className={`badge badge-${status}`}>{statusLabel[status]}</span>
 );
 
 export function RequestsView() {
@@ -59,8 +61,8 @@ function RequestList({ userId }: { userId: string }) {
           </EmptyState>
         ) : (
           <ul className="requests">
-            {data.map((r) => (
-              <li key={r.id}>
+            {data.map((r, i) => (
+              <Reveal as="li" key={r.id} index={i}>
                 <Link href={`/akun/permintaan/?id=${r.id}`}>
                   <Photo path={r.cover_path} alt="" />
                   <div>
@@ -70,7 +72,7 @@ function RequestList({ userId }: { userId: string }) {
                     <Badge status={r.status} />
                   </div>
                 </Link>
-              </li>
+              </Reveal>
             ))}
           </ul>
         )}

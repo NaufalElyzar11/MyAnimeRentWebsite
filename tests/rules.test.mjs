@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays, daysBetween, isBusy, isDateKey, monthCells, shiftMonth } from '../src/lib/dates.ts';
-import { estimateRent, safeReturnPath, topSeries } from '../src/lib/rules.ts';
+import { estimateRent, normalizePhone, safeReturnPath, topSeries } from '../src/lib/rules.ts';
 
 test('tanggal melewati akhir bulan, tahun, dan kabisat', () => {
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
@@ -43,4 +43,30 @@ test('tujuan setelah login tidak bisa ke situs lain', () => {
 
 test('seri terpopuler diurutkan menurut jumlah, nama kosong diabaikan', () => {
   assert.deepEqual(topSeries(['B', 'A', null, 'B', ' ', 'C'], 2), ['B', 'A']);
+});
+
+test('nomor HP diubah ke format internasional dan yang janggal ditolak', () => {
+  for (const ok of ['0812 3456 7890', '0812-3456-7890', '6281234567890', '+62 812 3456 7890', '(0812) 3456 7890', '0062 812 3456 7890'])
+    assert.equal(normalizePhone(ok), '+6281234567890', ok);
+  assert.equal(normalizePhone('+1 415 555 2671'), '+14155552671');
+  for (const bad of ['', 'abc', '0812', '812345678', '+0812345678', '0812 3456 78901234567', '08123456789a']) assert.equal(normalizePhone(bad), null, bad);
+});
+
+import { parseTags, secretMatches, storeTag } from '../src/lib/revalidate.ts';
+
+test('tag revalidasi hanya menerima catalog dan store:<slug> yang sah', () => {
+  assert.deepEqual(parseTags({ tags: ['catalog', storeTag('cosrent-bjm'), 'catalog'] }), ['catalog', 'store:cosrent-bjm']);
+  for (const bad of [null, {}, { tags: [] }, { tags: 'catalog' }, { tags: ['store:'] }, { tags: ['store:Abc'] },
+    { tags: ['store:a--b'] }, { tags: ['product:x'] }, { tags: [1] }, { tags: Array(201).fill('catalog') }]) {
+    assert.equal(parseTags(bad), null);
+  }
+});
+
+test('rahasia revalidasi minimal 32 karakter dan harus sama persis', () => {
+  const s = 'x'.repeat(32);
+  assert.equal(secretMatches(s, s), true);
+  assert.equal(secretMatches(s + 'y', s), false);
+  assert.equal(secretMatches(null, s), false);
+  assert.equal(secretMatches('pendek', 'pendek'), false);
+  assert.equal(secretMatches('', undefined), false);
 });

@@ -1,5 +1,7 @@
 import { HeroSearch } from '@/components/HeroSearch';
+import { HeroShowcase } from '@/components/HeroShowcase';
 import { HomeCatalog } from '@/components/HomeCatalog';
+import { Reveal } from '@/components/Reveal';
 
 const steps = [
   ['Cari kostum', 'Cari karakter atau anime dari semua toko.'],
@@ -11,11 +13,17 @@ const steps = [
 export default function HomePage() {
   return (
     <>
-      <section className="hero">
-        <div className="wrap">
-          <h1>Cari kostum cosplay di Kalimantan Selatan</h1>
-          <p>Lihat tanggal yang sudah dipesan, lalu ajukan sewa ke toko. Tidak perlu tanya dulu lewat WhatsApp.</p>
-          <HeroSearch />
+      <section className="hero" data-parallax>
+        <div className="sparkles" aria-hidden="true">
+          {Array.from({ length: 9 }, (_, i) => <i key={i} />)}
+        </div>
+        <div className="wrap hero-grid">
+          <div className="hero-copy">
+            <h1><span>Cari kostum cosplay </span><span>di Kalimantan Selatan</span></h1>
+            <p>Lihat tanggal yang sudah dipesan, lalu ajukan sewa ke toko. Tidak perlu tanya dulu lewat WhatsApp.</p>
+            <HeroSearch />
+          </div>
+          <HeroShowcase />
         </div>
       </section>
 
@@ -24,14 +32,14 @@ export default function HomePage() {
 
         <section id="cara-sewa" className="section how" aria-labelledby="judul-cara">
           <h2 id="judul-cara">Cara sewa</h2>
-          <ol>
+          <Reveal as="ol">
             {steps.map(([title, text]) => (
               <li key={title}>
                 <h3>{title}</h3>
                 <p>{text}</p>
               </li>
             ))}
-          </ol>
+          </Reveal>
         </section>
       </div>
     </>

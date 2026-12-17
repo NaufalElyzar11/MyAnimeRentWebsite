@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { storePath } from '@/lib/seo';
 import type { StoreListItem } from '@/lib/types';
 
 /** Inisial di atas gradasi merek, sama seperti avatar toko di aplikasi. */
@@ -9,7 +10,7 @@ export function StoreAvatar({ name, large }: { name: string; large?: boolean }) 
 
 export function StoreCard({ store }: { store: StoreListItem }) {
   return (
-    <Link className="store-card" href={`/toko/?slug=${encodeURIComponent(store.slug)}`}>
+    <Link className="store-card" href={storePath(store.slug)}>
       <StoreAvatar name={store.name} />
       <div>
         <h3>{store.name}</h3>

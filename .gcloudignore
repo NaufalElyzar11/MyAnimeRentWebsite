@@ -1,0 +1,11 @@
+# Berkas yang TIDAK diunggah saat `gcloud run deploy --source .`
+# (tanpa berkas ini gcloud memakai .gitignore, yang ikut membuang .env.production).
+.gcloudignore
+.git
+node_modules/
+.next/
+out/
+.env
+.env.local
+.env.development*
+*.log

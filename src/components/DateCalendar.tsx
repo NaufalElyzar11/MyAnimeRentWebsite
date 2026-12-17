@@ -1,6 +1,8 @@
 'use client';
 
-import { isBusy, monthCells, monthOf, shiftMonth } from '@/lib/dates';
+import { useState, type CSSProperties } from 'react';
+
+import { daysBetween, isBusy, monthCells, monthOf, shiftMonth } from '@/lib/dates';
 import { formatDate, formatMonth } from '@/lib/format';
 import type { BusySpan } from '@/lib/types';
 
@@ -22,20 +24,26 @@ type Props = {
  * jadi tidak hanya mengandalkan warna. Hari kosong sengaja tidak diberi warna "tersedia".
  */
 export function DateCalendar({ month, onMonth, min, maxExclusive, busy, start, last, onPick }: Props) {
+  // Arah geser saat ganti bulan; kosong pada tampilan pertama.
+  const [slide, setSlide] = useState('');
+  const turn = (delta: number) => {
+    setSlide(delta > 0 ? ' slide-next' : ' slide-prev');
+    onMonth(shiftMonth(month, delta));
+  };
   return (
     <div className="calendar">
       <div className="calendar-head">
         <button type="button" className="icon-btn" aria-label="Bulan sebelumnya"
-          disabled={month <= monthOf(min)} onClick={() => onMonth(shiftMonth(month, -1))}>
+          disabled={month <= monthOf(min)} onClick={() => turn(-1)}>
           ‹
         </button>
         <p aria-live="polite">{formatMonth(month)}</p>
         <button type="button" className="icon-btn" aria-label="Bulan berikutnya"
-          disabled={`${shiftMonth(month, 1)}-01` >= maxExclusive} onClick={() => onMonth(shiftMonth(month, 1))}>
+          disabled={`${shiftMonth(month, 1)}-01` >= maxExclusive} onClick={() => turn(1)}>
           ›
         </button>
       </div>
-      <div className="calendar-grid">
+      <div key={month} className={`calendar-grid${slide}`}>
         {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => (
           <span key={d} className="dow" aria-hidden="true">{d}</span>
         ))}
@@ -45,7 +53,8 @@ export function DateCalendar({ month, onMonth, min, maxExclusive, busy, start, l
           const taken = !outside && isBusy(day, busy);
           const selected = Boolean(start && day >= start && day <= (last ?? start));
           return (
-            <button key={day} type="button" disabled={outside} aria-pressed={selected}
+            <button key={day} type="button" disabled={outside} aria-pressed={selected} data-burst
+              style={selected ? ({ '--i': Math.min(daysBetween(start!, day), 14) } as CSSProperties) : undefined}
               className={['day', taken && 'taken', selected && 'selected'].filter(Boolean).join(' ')}
               aria-label={`${formatDate(day)}${taken ? ', sudah terisi' : ''}`}
               onClick={() => onPick(day)}>

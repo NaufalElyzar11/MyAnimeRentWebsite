@@ -27,6 +27,7 @@ export type Price = {
 
 export type ProductDetail = {
   id: string;
+  slug: string;
   title: string;
   character: string | null;
   franchise: string | null;

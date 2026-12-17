@@ -1,17 +1,14 @@
-import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { ProductView } from '@/components/ProductView';
-import { Loading } from '@/components/States';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { fetchProductById } from '@/lib/server-catalog';
+import { productPath } from '@/lib/seo';
 
-// Shell detail live (PRD: /kostum?id=...). Halaman slug ber-HTML menyusul setelah spike build.
-export const metadata: Metadata = { title: 'Detail kostum', robots: { index: false, follow: true } };
+// Tautan lama /kostum/?id=<uuid> (dari versi statis atau aplikasi) dialihkan permanen ke halaman slug.
+const isUuid = (v: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 
-export default function Page() {
-  return (
-    <div className="wrap">
-      <Suspense fallback={<Loading />}>
-        <ProductView />
-      </Suspense>
-    </div>
-  );
+export default async function Page({ searchParams }: { searchParams: Promise<{ id?: string | string[] }> }) {
+  const { id } = await searchParams;
+  if (typeof id !== 'string' || !isUuid(id)) notFound();
+  const product = await fetchProductById(id);
+  if (!product) notFound();
+  permanentRedirect(productPath(product.store.slug, product.slug));
 }

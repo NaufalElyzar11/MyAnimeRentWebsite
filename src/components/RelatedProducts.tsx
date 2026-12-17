@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { searchProducts } from '@/lib/api';
+import { storePath } from '@/lib/seo';
 import { useLoad } from '@/lib/useLoad';
 import { CostumeCard } from './CostumeCard';
 
@@ -14,9 +15,9 @@ export function RelatedProducts({ productId, storeSlug, storeName }: { productId
     <section className="section" aria-labelledby="judul-lain">
       <div className="section-head">
         <h2 id="judul-lain">Kostum lain dari {storeName}</h2>
-        <Link href={`/toko/?slug=${encodeURIComponent(storeSlug)}`}>Lihat toko</Link>
+        <Link href={storePath(storeSlug)}>Lihat toko</Link>
       </div>
-      <div className="grid">{others.map((item) => <CostumeCard key={item.product_id} item={item} />)}</div>
+      <div className="grid">{others.map((item, i) => <CostumeCard key={item.product_id} item={item} index={i} />)}</div>
     </section>
   );
 }

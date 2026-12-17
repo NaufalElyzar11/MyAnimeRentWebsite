@@ -5,6 +5,18 @@ import type {
 
 export const PAGE_SIZE = 24;
 
+export type Profile = { display_name: string | null; phone: string | null };
+
+/** Profil milik sendiri; dibatasi RLS, jadi hanya baris pemilik yang terbaca. */
+export const getMyProfile = (userId: string) =>
+  unwrap<Profile | null>(
+    supabase().from('profiles').select('display_name, phone').eq('user_id', userId).maybeSingle(),
+  );
+
+export const saveMyProfile = (userId: string, profile: Profile) =>
+  unwrap<null>(supabase().from('profiles').update(profile).eq('user_id', userId));
+
+
 export type SearchParams = {
   q?: string;
   city?: string;

@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import { formatRupiah } from '@/lib/format';
+import { productPath } from '@/lib/seo';
 import type { ProductCard } from '@/lib/types';
 import { Icon } from './Icon';
 import { Photo } from './Photo';
+import { Reveal } from './Reveal';
 
-export function CostumeCard({ item }: { item: ProductCard }) {
+export function CostumeCard({ item, index = 0 }: { item: ProductCard; index?: number }) {
   return (
-    <article className="card">
-      <Link href={`/kostum/?id=${item.product_id}`}>
+    <Reveal as="article" className="card" index={index} data-tilt>
+      <Link href={productPath(item.store_slug, item.product_slug)}>
         <Photo path={item.cover_path} alt={item.title} />
         <div className="card-body">
           {item.franchise_name && <p className="card-series">{item.franchise_name}</p>}
@@ -34,6 +36,6 @@ export function CostumeCard({ item }: { item: ProductCard }) {
           </p>
         </div>
       </Link>
-    </article>
+    </Reveal>
   );
 }

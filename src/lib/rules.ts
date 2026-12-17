@@ -23,3 +23,16 @@ export function topSeries(names: (string | null)[], limit: number): string[] {
   }
   return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit).map(([name]) => name);
 }
+
+/**
+ * Nomor HP ke format E.164 yang diminta database (+62812...). Menerima 0812..., 62812..., +62 812-xxx.
+ * Mengembalikan null bila bukan nomor yang masuk akal; string kosong dianggap "tanpa nomor" oleh pemanggil.
+ */
+export function normalizePhone(input: string): string | null {
+  let s = input.trim().replace(/[\s\-().]/g, '');
+  if (s.startsWith('00')) s = `+${s.slice(2)}`;
+  if (s.startsWith('0')) s = `+62${s.slice(1)}`;
+  else if (s.startsWith('62')) s = `+${s}`;
+  else if (!s.startsWith('+')) return null;
+  return /^\+[1-9][0-9]{7,14}$/.test(s) ? s : null;
+}

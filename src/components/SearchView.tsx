@@ -108,7 +108,7 @@ export function SearchView() {
               <legend>Ukuran</legend>
               <div className="pills">
                 {['', ...SIZES].map((s) => (
-                  <label key={s || 'semua'}>
+                  <label key={s || 'semua'} data-burst>
                     <input type="radio" name="ukuran" value={s} defaultChecked={s === size} />
                     <span>{s || 'Semua'}</span>
                   </label>
@@ -133,7 +133,7 @@ export function SearchView() {
               {active.length > 0 && <span className="count">{active.length}</span>}
             </button>
             {active.map((f) => (
-              <button key={f.label} type="button" className="chip chip-active" onClick={() => go(f.remove)}
+              <button key={f.label} type="button" className="chip chip-active" data-burst onClick={() => go(f.remove)}
                 aria-label={`Hapus filter ${f.label}`}>
                 {f.label} <Icon name="close" size={14} />
               </button>
@@ -149,7 +149,7 @@ export function SearchView() {
               <button type="button" className="btn" onClick={() => router.push('/cari/')}>Lihat semua kostum</button>
             </EmptyState>
           ) : (
-            <div className="grid">{items.map((item) => <CostumeCard key={item.product_id} item={item} />)}</div>
+            <div className="grid">{items.map((item, i) => <CostumeCard key={item.product_id} item={item} index={i} />)}</div>
           )}
           {items && (page > 1 || items.length === PAGE_SIZE) && (
             <nav className="pager" aria-label="Halaman hasil">

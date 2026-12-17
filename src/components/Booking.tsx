@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { getAvailability } from '@/lib/api';
+import { getAvailability, getMyProfile } from '@/lib/api';
 import { addDays, daysBetween, isDateKey, monthOf } from '@/lib/dates';
 import { formatDate, formatRupiah, updatedAgo } from '@/lib/format';
+import { burst, motionOk, useCountUp } from '@/lib/motion';
 import { estimateRent } from '@/lib/rules';
 import { ApiError, callFunction } from '@/lib/supabase';
 import type { ProductDetail } from '@/lib/types';
@@ -16,6 +17,41 @@ import { ErrorState, Loading } from './States';
 const MAX_DAYS = 60;
 
 type Initial = { size: string | null; start: string | null; last: string | null };
+
+/** Total bergulir saat berubah; pembaca layar langsung mendapat angka akhirnya. */
+function Amount({ value }: { value: number }) {
+  const shown = useCountUp(value);
+  return (
+    <>
+      <span aria-hidden="true">{formatRupiah(shown)}</span>
+      <span className="sr-only">{formatRupiah(value)}</span>
+    </>
+  );
+}
+
+/** Momen terbesar di web: ledakan + ドン! saat permintaan terkirim. */
+function SentCard({ requestId, code }: { requestId: string; code: string }) {
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = card.current;
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: motionOk() ? 'smooth' : 'auto' });
+    // Tunggu gulir selesai agar ledakan muncul tepat di kartu.
+    const timer = window.setTimeout(() => {
+      const box = el.getBoundingClientRect();
+      burst(box.left + box.width / 2, box.top + box.height / 3, true);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <div ref={card} className="sent" role="status">
+      <span className="sent-sfx" aria-hidden="true">ドン!</span>
+      <h3>Permintaan terkirim</h3>
+      <p>Kode <b>{code}</b>. Tanggal belum terkunci sampai toko mengonfirmasi.</p>
+      <Link className="btn" href={`/akun/permintaan/?id=${requestId}`}>Lihat permintaan</Link>
+    </div>
+  );
+}
 
 export function Booking({ product, initial }: { product: ProductDetail; initial: Initial }) {
   const { user, ready } = useAuth();
@@ -46,6 +82,8 @@ export function Booking({ product, initial }: { product: ProductDetail; initial:
     () => getAvailability(product.id, start ?? undefined, endExclusive ?? undefined),
     `jadwal:${product.id}:${start}:${last}`,
   );
+  // Hanya untuk mengingatkan bila izin dicentang tetapi nomor HP belum diisi.
+  const profile = useLoad(() => (user ? getMyProfile(user.id) : Promise.resolve(null)), `profil:${user?.id ?? ''}`);
   // Kalender tetap tampil memakai jadwal terakhir selagi tanggal pilihan dicek ulang.
   const [schedule, setSchedule] = useState(availability.data);
   useEffect(() => {
@@ -138,7 +176,7 @@ export function Booking({ product, initial }: { product: ProductDetail; initial:
           <legend>Ukuran</legend>
           <div className="pills">
           {product.variants.map((v) => (
-            <label key={v.id}>
+            <label key={v.id} data-burst>
               <input type="radio" name="ukuran" checked={v.id === variantId}
                 onChange={() => { setVariantId(v.id); setSent(null); setFailure(null); }} />
               <span>{v.size}</span>
@@ -170,7 +208,7 @@ export function Booking({ product, initial }: { product: ProductDetail; initial:
               <span>Lama sewa</span>
               <button type="button" className="icon-btn" aria-label="Kurangi satu hari" disabled={length <= 1}
                 onClick={() => change(() => setLength(length - 1))}>−</button>
-              <b>{length} hari</b>
+              <b key={length} className="bump">{length} hari</b>
               <button type="button" className="icon-btn" aria-label="Tambah satu hari" disabled={length >= MAX_DAYS}
                 onClick={() => change(() => setLength(length + 1))}>+</button>
             </div>
@@ -195,7 +233,7 @@ export function Booking({ product, initial }: { product: ProductDetail; initial:
 
       {product.price && days > 0 && !blocked && (
         <dl className="estimate">
-          <div><dt>Perkiraan sewa {days} hari</dt><dd>{formatRupiah(estimateRent(product.price, days))}</dd></div>
+          <div><dt>Perkiraan sewa {days} hari</dt><dd><Amount value={estimateRent(product.price, days)} /></dd></div>
           {Boolean(product.price.deposit_idr) && (
             <div><dt>Deposit, terpisah</dt><dd>{formatRupiah(product.price.deposit_idr!)}</dd></div>
           )}
@@ -203,12 +241,7 @@ export function Booking({ product, initial }: { product: ProductDetail; initial:
       )}
 
       {sent ? (
-        <div className="sent" role="status">
-          <span className="sent-sfx" aria-hidden="true">ドン!</span>
-          <h3>Permintaan terkirim</h3>
-          <p>Kode <b>{sent.request_code}</b>. Tanggal belum terkunci sampai toko mengonfirmasi.</p>
-          <Link className="btn" href={`/akun/permintaan/?id=${sent.request_id}`}>Lihat permintaan</Link>
-        </div>
+        <SentCard requestId={sent.request_id} code={sent.request_code} />
       ) : user ? (
         <form className="request-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
           <label htmlFor="catatan">Catatan untuk toko (opsional)</label>
@@ -217,6 +250,11 @@ export function Booking({ product, initial }: { product: ProductDetail; initial:
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             Toko boleh melihat nomor HP di profil saya
           </label>
+          {consent && profile.data !== undefined && !profile.data?.phone && (
+            <p className="notice" role="status">
+              Nomor HP Anda belum diisi, jadi toko belum bisa menghubungi. <Link href="/akun/profil/" target="_blank" rel="noopener">Isi nomor HP (tab baru)</Link>
+            </p>
+          )}
           {failure && <p className="notice notice-bad" role="alert">{failure}</p>}
           <button className="btn btn-wide" type="submit" disabled={!canSend || sending}>
             {sending ? 'Mengirim…' : 'Ajukan sewa'}

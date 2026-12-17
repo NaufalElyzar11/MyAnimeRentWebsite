@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { safeReturnPath } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
+import { AuthCard } from './AuthCard';
 import { useAuth } from './AuthProvider';
 import { Loading } from './States';
 
@@ -18,28 +19,11 @@ const authMessages: Record<string, string> = {
   over_request_rate_limit: 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.',
 };
 
-/** Dua kolom di desktop: penjelasan di kiri, formulir di kanan. */
-function AuthCard({ children }: { children: ReactNode }) {
-  return (
-    <div className="auth">
-      <div className="auth-aside">
-        <h2>Satu akun untuk web dan aplikasi</h2>
-        <ul>
-          <li>Ajukan sewa dari halaman kostum.</li>
-          <li>Balas pertanyaan toko di halaman permintaan.</li>
-          <li>Pantau status: menunggu, dibalas, atau dikonfirmasi.</li>
-        </ul>
-      </div>
-      <div className="auth-main">{children}</div>
-    </div>
-  );
-}
-
 export function AccountView() {
   const router = useRouter();
   const returnParam = useSearchParams().get('kembali');
   const { user, ready } = useAuth();
-  const [mode, setMode] = useState<'masuk' | 'daftar'>('masuk');
+  const [mode, setMode] = useState<'masuk' | 'daftar' | 'lupa'>('masuk');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
   const redirected = useRef(false);
@@ -60,6 +44,7 @@ export function AccountView() {
         <h1>Akun</h1>
         <p>Masuk sebagai <b>{user.email}</b>. Akun ini sama dengan akun di aplikasi MyAnimeRent.</p>
         <Link className="btn btn-wide" href="/akun/permintaan/">Lihat permintaan saya</Link>
+        <Link className="btn btn-outline btn-wide" href="/akun/profil/">Profil dan nomor HP</Link>
         <button type="button" className="btn btn-outline btn-wide"
           onClick={async () => { await supabase().auth.signOut({ scope: 'local' }); setMessage(null); }}>
           Keluar
@@ -77,6 +62,16 @@ export function AccountView() {
     setMessage(null);
     try {
       const auth = supabase().auth;
+      if (mode === 'lupa') {
+        const { error } = await auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/akun/atur-ulang/` });
+        // Jawaban sengaja sama untuk email terdaftar maupun tidak, agar tidak membocorkan siapa yang punya akun.
+        if (error && (error.status === 429 || error.code?.startsWith('over_'))) {
+          setMessage({ text: authMessages.over_email_send_rate_limit, bad: true });
+        } else {
+          setMessage({ text: 'Jika email itu terdaftar, tautan untuk mengatur ulang kata sandi sudah dikirim. Cek juga folder spam.' });
+        }
+        return;
+      }
       const { data, error } = mode === 'masuk'
         ? await auth.signInWithPassword({ email, password })
         : await auth.signUp({
@@ -98,10 +93,11 @@ export function AccountView() {
   }
 
   const signup = mode === 'daftar';
+  const forgot = mode === 'lupa';
   return (
     <AuthCard>
-      <h1>{signup ? 'Buat akun' : 'Masuk'}</h1>
-      <p>Pakai akun yang sama dengan aplikasi MyAnimeRent.</p>
+      <h1>{forgot ? 'Lupa kata sandi' : signup ? 'Buat akun' : 'Masuk'}</h1>
+      <p>{forgot ? 'Masukkan email akun Anda. Kami kirim tautan untuk membuat kata sandi baru.' : 'Pakai akun yang sama dengan aplikasi MyAnimeRent.'}</p>
       <form className="auth-form" onSubmit={submit}>
         {signup && (
           <>
@@ -111,14 +107,25 @@ export function AccountView() {
         )}
         <label htmlFor="email">Email</label>
         <input id="email" name="email" type="email" required autoComplete="email" />
-        <label htmlFor="password">Kata sandi</label>
-        <input id="password" name="password" type="password" required minLength={signup ? 8 : undefined}
-          autoComplete={signup ? 'new-password' : 'current-password'} />
+        {!forgot && (
+          <>
+            <label htmlFor="password">Kata sandi</label>
+            <input id="password" name="password" type="password" required minLength={signup ? 8 : undefined}
+              autoComplete={signup ? 'new-password' : 'current-password'} />
+          </>
+        )}
         {message && <p className={message.bad ? 'notice notice-bad' : 'notice'} role={message.bad ? 'alert' : 'status'}>{message.text}</p>}
-        <button className="btn btn-wide" disabled={busy}>{busy ? 'Memproses…' : signup ? 'Buat akun' : 'Masuk'}</button>
+        <button className="btn btn-wide" disabled={busy}>
+          {busy ? 'Memproses…' : forgot ? 'Kirim tautan' : signup ? 'Buat akun' : 'Masuk'}
+        </button>
       </form>
-      <button type="button" className="btn btn-quiet" onClick={() => { setMode(signup ? 'masuk' : 'daftar'); setMessage(null); }}>
-        {signup ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Buat akun'}
+      {mode === 'masuk' && (
+        <button type="button" className="btn btn-quiet" onClick={() => { setMode('lupa'); setMessage(null); }}>
+          Lupa kata sandi?
+        </button>
+      )}
+      <button type="button" className="btn btn-quiet" onClick={() => { setMode(signup || forgot ? 'masuk' : 'daftar'); setMessage(null); }}>
+        {signup || forgot ? 'Kembali ke masuk' : 'Belum punya akun? Buat akun'}
       </button>
     </AuthCard>
   );

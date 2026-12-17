@@ -26,7 +26,7 @@ export function BuyBar({ price }: { price: Price | null }) {
   }, []);
 
   return (
-    <div className="buybar" hidden={hidden}>
+    <div className="buybar" data-off={hidden}>
       <p>
         {price ? (
           <>
